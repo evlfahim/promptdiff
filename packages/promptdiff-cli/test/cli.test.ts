@@ -101,3 +101,20 @@ describe('check with no runs', () => {
     expect(res.code).toBe(1);
   });
 });
+
+describe('<2-version usage errors exit 2', () => {
+  function runCode(...args: string[]): number {
+    try {
+      execFileSync('node', [cli, ...args, '--db', db], { encoding: 'utf8', stdio: ['ignore','pipe','pipe'] });
+      return 0;
+    } catch (e: any) {
+      return e.status ?? 1;
+    }
+  }
+  it('diff/compare/compare-outputs/explain exit 2 with one version', () => {
+    execFileSync('node', [cli, 'save', 'one', '--text', 'x', '--db', db], { encoding: 'utf8' });
+    for (const cmd of ['diff', 'compare', 'compare-outputs', 'explain']) {
+      expect(runCode(cmd, 'one')).toBe(2);
+    }
+  });
+});

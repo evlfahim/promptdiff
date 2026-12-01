@@ -1,3 +1,4 @@
+import { UsageError } from './errors.js';
 import type { PromptStore, PromptVersion } from './store.js';
 import { diffTexts, type DiffResult } from './diff.js';
 import type { LLMProvider } from './replay.js';
@@ -91,7 +92,7 @@ export interface ExplainOptions {
 
 export async function explainVersions(store: PromptStore, promptName: string, fromVersion?: number, toVersion?: number, opts: ExplainOptions = {}): Promise<Explanation> {
   const versions = store.listVersions(promptName);
-  if (versions.length < 2) throw new Error('Need at least 2 versions to explain');
+  if (versions.length < 2) throw new UsageError('Need at least 2 versions to explain');
   const from = store.getVersion(promptName, fromVersion ?? versions[versions.length - 2].version);
   const to = store.getVersion(promptName, toVersion ?? versions[versions.length - 1].version);
   if (!from || !to) throw new Error('Version not found');

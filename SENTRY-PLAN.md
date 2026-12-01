@@ -45,4 +45,4 @@ Core logic (storage, diff, replay, cost calc) lives in a standalone npm package 
 - [x] 14. Add a "require" export (or dual ESM/CJS build) to promptdiff-core so the CommonJS VS Code extension can load it
 - [x] 15. Make replay human output print test case names instead of raw UUIDs
 - [x] 16. Fail or warn in compare-outputs/check when there are no runs to compare
-- [ ] 17. Make <2-version errors exit 2 (usage) consistently across compare/diff/explain/compare-outputs
+- [x] 17. Make <2-version errors exit 2 (usage) consistently across compare/diff/explain/compare-outputs

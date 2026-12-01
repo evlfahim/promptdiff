@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 class UsageError extends Error {}
 
-import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions, compareOutputs, explainVersions } from 'promptdiff-core';
+import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions, compareOutputs, explainVersions, UsageError as CoreUsageError } from 'promptdiff-core';
 import { readFileSync } from 'node:fs';
 import { serveWeb } from './web.js';
 import { resolve } from 'node:path';
@@ -102,7 +102,7 @@ async function main(): Promise<void> {
       const name = args[1];
       if (!name) throw new UsageError('diff requires a prompt name');
       const versions = store.listVersions(name);
-      if (versions.length < 2) throw new Error('Need at least 2 versions to diff');
+      if (versions.length < 2) throw new UsageError('Need at least 2 versions to diff');
       const fromN = flag('--from') ? Number(flag('--from')) : versions[versions.length - 2].version;
       const toN = flag('--to') ? Number(flag('--to')) : versions[versions.length - 1].version;
       const from = store.getVersion(name, fromN);
@@ -233,5 +233,5 @@ try {
   await main();
 } catch (err: any) {
   console.error(`Error: ${err.message}`);
-  process.exit(err instanceof UsageError ? 2 : 1);
+  process.exit(err instanceof UsageError || err instanceof CoreUsageError ? 2 : 1);
 }

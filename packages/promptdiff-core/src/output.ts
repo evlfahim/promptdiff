@@ -1,3 +1,4 @@
+import { UsageError } from './errors.js';
 import type { PromptStore, Run } from './store.js';
 import { diffTexts, type DiffResult } from './diff.js';
 
@@ -83,7 +84,7 @@ export async function compareOutputs(
 ): Promise<OutputComparisonResult> {
   const threshold = opts.threshold ?? 0.5;
   const versions = store.listVersions(promptName);
-  if (versions.length < 2) throw new Error('Need at least 2 versions to compare outputs');
+  if (versions.length < 2) throw new UsageError('Need at least 2 versions to compare outputs');
   const from = store.getVersion(promptName, opts.fromVersion ?? versions[versions.length - 2].version);
   const to = store.getVersion(promptName, opts.toVersion ?? versions[versions.length - 1].version);
   if (!from || !to) throw new Error('Version not found');

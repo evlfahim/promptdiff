@@ -1,3 +1,4 @@
+import { UsageError } from './errors.js';
 import type { PromptStore, PromptVersion, Run } from './store.js';
 import { summarizeRuns, computeDelta, type CostDelta } from './cost.js';
 
@@ -24,7 +25,7 @@ export interface CompareResult {
 
 export function compareVersions(store: PromptStore, promptName: string, fromVersion?: number, toVersion?: number): CompareResult {
   const versions = store.listVersions(promptName);
-  if (versions.length < 2) throw new Error('Need at least 2 versions to compare');
+  if (versions.length < 2) throw new UsageError('Need at least 2 versions to compare');
   const from = store.getVersion(promptName, fromVersion ?? versions[versions.length - 2].version);
   const to = store.getVersion(promptName, toVersion ?? versions[versions.length - 1].version);
   if (!from || !to) throw new Error('Version not found');
