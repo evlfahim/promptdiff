@@ -41,7 +41,8 @@ Commands:
   load <name> [--version N]                           Load a prompt version
   diff <name> [--from N] [--to N]                     Diff two versions (default: latest two)
   compare <name> [--from N] [--to N]                   Token/cost deltas vs previous version
-  compare-outputs <name> [--from N] [--to N] [--threshold T]  Output similarity + regressions
+  compare-outputs <name> [--from N] [--to N] [--threshold T] [--ci]  Output similarity + regressions
+  check <name> [--from N] [--to N] [--threshold T] [--json]  CI check: exit 1 on regression
   explain <name> [--from N] [--to N] [--provider ...]        Why: what changed and why it matters
   testcase add <prompt> <name> [--input <i>|--file <f>]  Add a test case
   replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U]  Replay a version against test cases
@@ -133,6 +134,22 @@ async function main(): Promise<void> {
         }
         if (r.regressions.length) console.log(`  regressions (< ${r.threshold}): ${r.regressions.map(c => c.testCaseName).join(', ')}`);
       }
+      if (hasFlag('--ci') && r.regressions.length > 0) process.exitCode = 1;
+    } else if (cmd === 'check') {
+      const name = args[1];
+      if (!name) throw new Error('check requires a prompt name');
+      const r = await compareOutputs(store, name, {
+        fromVersion: flag('--from') ? Number(flag('--from')) : undefined,
+        toVersion: flag('--to') ? Number(flag('--to')) : undefined,
+        threshold: flag('--threshold') ? Number(flag('--threshold')) : undefined
+      });
+      if (json) printJson({ prompt: r.prompt, fromVersion: r.fromVersion, toVersion: r.toVersion, avgSimilarity: r.avgSimilarity, threshold: r.threshold, regressions: r.regressions.map(c => c.testCaseName), passed: r.regressions.length === 0 });
+      else {
+        console.log(`Check ${name} v${r.fromVersion} -> v${r.toVersion}: avg similarity ${r.avgSimilarity.toFixed(3)}`);
+        if (r.regressions.length) console.log(`FAIL: regressions: ${r.regressions.map(c => c.testCaseName).join(', ')}`);
+        else console.log('PASS');
+      }
+      if (r.regressions.length > 0) process.exitCode = 1;
     } else if (cmd === 'explain') {
       const name = args[1];
       if (!name) throw new Error('explain requires a prompt name');

@@ -37,3 +37,41 @@ describe('promptdiff CLI', () => {
     expect(parsed[0].name).toBe('demo');
   });
 });
+
+describe('CI check command', () => {
+  function runOk(...args: string[]): string {
+    return execFileSync('node', [cli, ...args, '--db', db], { encoding: 'utf8' });
+  }
+  function runCode(...args: string[]): { code: number; out: string } {
+    try {
+      const out = execFileSync('node', [cli, ...args, '--db', db], { encoding: 'utf8', stdio: ['ignore','pipe','pipe'] });
+      return { code: 0, out };
+    } catch (e: any) {
+      return { code: e.status ?? 1, out: (e.stdout ?? '') + (e.stderr ?? '') };
+    }
+  }
+
+  it('exits 0 when no regressions and 1 when regressions', () => {
+    runOk('save', 'ci', '--text', 'v1');
+    runOk('save', 'ci', '--text', 'v2');
+    runOk('testcase', 'add', 'ci', 'tc1', '--input', 'hello');
+    runOk('replay', 'ci', '--version', '1', '--provider', 'mock', '--model', 'mock-model');
+    runOk('replay', 'ci', '--version', '2', '--provider', 'mock', '--model', 'mock-model');
+    const res = runCode('check', 'ci');
+    // mock provider outputs are identical, so no regression expected
+    expect(res.code).toBe(0);
+    const resJson = runCode('check', 'ci', '--json');
+    const parsed = JSON.parse(resJson.out);
+    expect(parsed.passed).toBe(true);
+  });
+
+  it('exits 1 on regression with --threshold 1.1', () => {
+    runOk('save', 'ci2', '--text', 'v1');
+    runOk('save', 'ci2', '--text', 'v2');
+    runOk('testcase', 'add', 'ci2', 'tc1', '--input', 'hello');
+    runOk('replay', 'ci2', '--version', '1', '--provider', 'mock', '--model', 'mock-model');
+    runOk('replay', 'ci2', '--version', '2', '--provider', 'mock', '--model', 'mock-model');
+    const res = runCode('check', 'ci2', '--threshold', '1.1');
+    expect(res.code).toBe(1);
+  });
+});

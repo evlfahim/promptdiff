@@ -32,6 +32,10 @@ promptdiff replay <name> [--version N] [--provider mock|ollama|openai] [--model 
 promptdiff compare <name> [--from N] [--to N] [--json]   # token/cost deltas vs previous version
 promptdiff compare-outputs <name> [--from N] [--to N] [--threshold T] [--json]   # output similarity + regressions
 promptdiff explain <name> [--from N] [--to N] [--provider mock|ollama|openai] [--json]   # why: what changed and why it matters
+promptdiff check <name> [--from N] [--to N] [--threshold T] [--json]   # CI check: exit 1 on regression
+promptdiff compare-outputs <name> ... [--ci]   # exit 1 on regression with --ci
 ```
+
+CI mode: `check` (or `compare-outputs --ci`) exits 1 when any test case regresses below the threshold (default 0.5); `--json` emits a machine-readable result with `passed` and `regressions`. Exit code 2 = usage error, 1 = regression/error.
 
 Schema: `prompts`, `versions` (auto-incremented per prompt), `test_cases`, `runs`.
