@@ -2,7 +2,7 @@
   "name": "promptdiff-vscode",
   "displayName": "PromptDiff",
   "version": "0.1.0",
-  "description": "VS Code extension for PromptDiff",
+  "description": "Local-first prompt version diff/replay for AI agents",
   "publisher": "promptdiff",
   "license": "MIT",
   "type": "commonjs",
@@ -14,8 +14,31 @@
   "activationEvents": ["onStartupFinished"],
   "contributes": {
     "commands": [
-      { "command": "promptdiff.showVersions", "title": "PromptDiff: Show Versions" }
-    ]
+      { "command": "promptdiff.showVersions", "title": "PromptDiff: Show Versions" },
+      { "command": "promptdiff.refresh", "title": "PromptDiff: Refresh" },
+      { "command": "promptdiff.showDiff", "title": "PromptDiff: Show Diff" },
+      { "command": "promptdiff.replay", "title": "PromptDiff: Replay Latest Version" }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "promptdiff", "title": "PromptDiff", "icon": "media/icon.svg" }
+      ]
+    },
+    "views": {
+      "promptdiff": [
+        { "id": "promptdiff.prompts", "name": "Prompts" }
+      ]
+    },
+    "configuration": {
+      "title": "PromptDiff",
+      "properties": {
+        "promptdiff.dbPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the PromptDiff SQLite database (defaults to ./.promptdiff.db in the workspace)"
+        }
+      }
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

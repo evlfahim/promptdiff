@@ -65,3 +65,12 @@ JSON API (all under /api):
 - POST /api/prompts/<name>/replay  { version?, provider?, model? }
 - POST /api/prompts/<name>/save    { text, tags? }
 - POST /api/prompts/<name>/testcases { name, input }
+
+## VS Code extension
+The `promptdiff-vscode` package is a thin UI over `promptdiff-core`.
+
+- Sidebar tree view (PromptDiff activity bar) lists prompts with latest version.
+- Commands: `PromptDiff: Show Diff` (webview with unified diff, token/cost/similarity badges, heuristic "why" explanation), `PromptDiff: Replay Latest Version` (runs replay via MockProvider and refreshes the tree), `PromptDiff: Refresh`, `PromptDiff: Show Versions`.
+- Config: `promptdiff.dbPath` (defaults to `./.promptdiff.db` in the workspace).
+
+Build: `npm run build -w promptdiff-vscode`. Install locally with `code --install-extension` after packaging, or press F5 in VS Code with the extension folder open.

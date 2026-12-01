@@ -39,6 +39,6 @@ Core logic (storage, diff, replay, cost calc) lives in a standalone npm package 
 - [x] 8. Build CLI commands: save, list, diff, replay, compare, explain with JSON and human-readable output
 - [x] 9. Add CI mode: exit code 1 on regression, JSON output for automation
 - [x] 10. Build local web UI (plain web/React or vanilla) showing version history, diff view, replay results, token/cost deltas
-- [ ] 11. Write VS Code extension: sidebar tree view of prompt versions, diff webview, replay command, token/cost badges
+- [x] 11. Write VS Code extension: sidebar tree view of prompt versions, diff webview, replay command, token/cost badges
 - [ ] 12. Add end-to-end tests: save two versions, replay, compare, verify deltas and exit codes
 - [ ] 13. Write README: how to run CLI, how to run web UI, how to install/use the VS Code plugin
