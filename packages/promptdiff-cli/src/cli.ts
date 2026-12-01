@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions, compareOutputs, explainVersions } from 'promptdiff-core';
 import { readFileSync } from 'node:fs';
+import { serveWeb } from './web.js';
 import { resolve } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -47,6 +48,7 @@ Commands:
   testcase add <prompt> <name> [--input <i>|--file <f>]  Add a test case
   replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U]  Replay a version against test cases
   testcase list <prompt>                              List test cases
+  serve [--port N]                                   Start local web UI
 
 Options:
   --db <path>   SQLite database path (default ./.promptdiff.db or PROMPT_DIFF_DB)
@@ -183,6 +185,11 @@ async function main(): Promise<void> {
         for (const e of result.errors) console.error(`error: ${e.testCase}: ${e.error}`);
         console.log(`Replayed v${result.version.version}: ${result.runs.length} run(s), ${result.errors.length} error(s)`);
       }
+    } else if (cmd === 'serve') {
+      const port = flag('--port') ? Number(flag('--port')) : Number(process.env.PORT ?? 4173);
+      const handle = await serveWeb(store, port);
+      console.log(`PromptDiff web UI running at http://localhost:${handle.port}`);
+      await new Promise(() => {}); // keep alive
     } else if (cmd === 'testcase') {
       const sub = args[1];
       if (sub === 'add') {

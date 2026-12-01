@@ -39,3 +39,29 @@ promptdiff compare-outputs <name> ... [--ci]   # exit 1 on regression with --ci
 CI mode: `check` (or `compare-outputs --ci`) exits 1 when any test case regresses below the threshold (default 0.5); `--json` emits a machine-readable result with `passed` and `regressions`. Exit code 2 = usage error, 1 = regression/error.
 
 Schema: `prompts`, `versions` (auto-incremented per prompt), `test_cases`, `runs`.
+
+## Web UI (step 10)
+Start a local web UI (vanilla HTML/CSS/JS, no build step):
+```
+promptdiff serve [--port N]   # default port 4173, or PORT env
+```
+Then open http://localhost:4173. The UI shows:
+- Prompt list (sidebar) with version counts
+- Version history table
+- Unified diff of the latest two versions
+- Token/cost/latency deltas (compare)
+- Output similarity + regression badges (compare-outputs)
+- Heuristic "why" explanation
+- Test cases and latest runs (latency, tokens, cost)
+- Buttons: "Replay latest" (POST /api/prompts/<name>/replay) and "New version" (POST /api/prompts/<name>/save)
+
+JSON API (all under /api):
+- GET /api/prompts — list prompts
+- GET /api/prompts/<name> — prompt + versions + test cases + runs
+- GET /api/prompts/<name>/diff?from=N&to=N
+- GET /api/prompts/<name>/compare?from=N&to=N
+- GET /api/prompts/<name>/outputs?from=N&to=N
+- GET /api/prompts/<name>/explain?from=N&to=N
+- POST /api/prompts/<name>/replay  { version?, provider?, model? }
+- POST /api/prompts/<name>/save    { text, tags? }
+- POST /api/prompts/<name>/testcases { name, input }
