@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { PromptStore, coreInfo } from 'promptdiff-core';
+import { PromptStore, coreInfo, diffTexts } from 'promptdiff-core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -39,6 +39,7 @@ Commands:
   save <name> [--text <t>|--file <f>] [--tag <t>]...   Save a new prompt version
   list [--prompt <name>]                              List prompts or versions
   load <name> [--version N]                           Load a prompt version
+  diff <name> [--from N] [--to N]                     Diff two versions (default: latest two)
   testcase add <prompt> <name> [--input <i>|--file <f>]  Add a test case
   testcase list <prompt>                              List test cases
 
@@ -83,6 +84,22 @@ function main(): void {
       if (!v) throw new Error(`Prompt not found: ${name}`);
       if (json) printJson(v);
       else console.log(v.text);
+    } else if (cmd === 'diff') {
+      const name = args[1];
+      if (!name) throw new Error('diff requires a prompt name');
+      const versions = store.listVersions(name);
+      if (versions.length < 2) throw new Error('Need at least 2 versions to diff');
+      const fromN = flag('--from') ? Number(flag('--from')) : versions[versions.length - 2].version;
+      const toN = flag('--to') ? Number(flag('--to')) : versions[versions.length - 1].version;
+      const from = store.getVersion(name, fromN);
+      const to = store.getVersion(name, toN);
+      if (!from || !to) throw new Error('Version not found');
+      const r = diffTexts(from.text, to.text, `v${from.version}`, `v${to.version}`);
+      if (json) printJson({ prompt: name, from: from.version, to: to.version, added: r.added, removed: r.removed, unchanged: r.unchanged, unified: r.unified, lines: r.lines });
+      else {
+        console.log(`Diff ${name} v${from.version} -> v${to.version} (+${r.added} -${r.removed})`);
+        console.log(r.unified);
+      }
     } else if (cmd === 'testcase') {
       const sub = args[1];
       if (sub === 'add') {

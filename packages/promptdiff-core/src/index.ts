@@ -11,3 +11,5 @@ export {
   type TestCase,
   type Run
 } from './store.js';
+
+export { diffLines, diffTexts, type DiffLine, type DiffResult, type DiffOp } from './diff.js';
