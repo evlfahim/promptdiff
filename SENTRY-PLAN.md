@@ -42,3 +42,7 @@ Core logic (storage, diff, replay, cost calc) lives in a standalone npm package 
 - [x] 11. Write VS Code extension: sidebar tree view of prompt versions, diff webview, replay command, token/cost badges
 - [x] 12. Add end-to-end tests: save two versions, replay, compare, verify deltas and exit codes
 - [x] 13. Write README: how to run CLI, how to run web UI, how to install/use the VS Code plugin
+- [ ] 14. Add a "require" export (or dual ESM/CJS build) to promptdiff-core so the CommonJS VS Code extension can load it
+- [ ] 15. Make replay human output print test case names instead of raw UUIDs
+- [ ] 16. Fail or warn in compare-outputs/check when there are no runs to compare
+- [ ] 17. Make <2-version errors exit 2 (usage) consistently across compare/diff/explain/compare-outputs
