@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { PromptStore, PromptVersion, TestCase, Run } from './store.js';
+import { costFor } from './cost.js';
 
 export interface CompletionRequest {
   system: string;
@@ -151,7 +152,7 @@ export async function replayVersion(
         latencyMs: r.latencyMs,
         tokensIn: r.tokensIn,
         tokensOut: r.tokensOut,
-        cost: null
+        cost: costFor(model, r.tokensIn, r.tokensOut)
       });
       runs.push(run);
     } catch (err: any) {

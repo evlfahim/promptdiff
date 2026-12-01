@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion } from 'promptdiff-core';
+import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions } from 'promptdiff-core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -40,6 +40,7 @@ Commands:
   list [--prompt <name>]                              List prompts or versions
   load <name> [--version N]                           Load a prompt version
   diff <name> [--from N] [--to N]                     Diff two versions (default: latest two)
+  compare <name> [--from N] [--to N]                   Token/cost deltas vs previous version
   testcase add <prompt> <name> [--input <i>|--file <f>]  Add a test case
   replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U]  Replay a version against test cases
   testcase list <prompt>                              List test cases
@@ -101,6 +102,19 @@ async function main(): Promise<void> {
         console.log(`Diff ${name} v${from.version} -> v${to.version} (+${r.added} -${r.removed})`);
         console.log(r.unified);
       }
+    } else if (cmd === 'compare') {
+      const name = args[1];
+      if (!name) throw new Error('compare requires a prompt name');
+      const r = compareVersions(store, name, flag('--from') ? Number(flag('--from')) : undefined, flag('--to') ? Number(flag('--to')) : undefined);
+      if (json) printJson(r);
+      else {
+        const d = r.delta;
+        console.log(`Compare ${name} v${d.fromVersion} -> v${d.toVersion}`);
+        console.log(`  tokens: ${d.from.totalTokens} -> ${d.to.totalTokens} (${d.deltaTotalTokens >= 0 ? '+' : ''}${d.deltaTotalTokens}${d.tokensPct !== null ? `, ${d.tokensPct.toFixed(1)}%` : ''})`);
+        console.log(`  cost:   $${d.from.cost.toFixed(6)} -> $${d.to.cost.toFixed(6)} (${d.deltaCost >= 0 ? '+' : ''}$${d.deltaCost.toFixed(6)}${d.costPct !== null ? `, ${d.costPct.toFixed(1)}%` : ''})`);
+        console.log(`  latency: ${d.from.latencyMs}ms -> ${d.to.latencyMs}ms (${d.deltaLatencyMs >= 0 ? '+' : ''}${d.deltaLatencyMs}ms)`);
+        console.log(`  runs: ${d.from.runs} -> ${d.to.runs}`);
+      }
     } else if (cmd === 'replay') {
       const name = args[1];
       if (!name) throw new Error('replay requires a prompt name');
@@ -117,7 +131,7 @@ async function main(): Promise<void> {
       });
       if (json) printJson(result);
       else {
-        for (const r of result.runs) console.log(`${r.testCaseId}  ${r.latencyMs}ms  in=${r.tokensIn} out=${r.tokensOut}`);
+        for (const r of result.runs) console.log(`${r.testCaseId}  ${r.latencyMs}ms  in=${r.tokensIn} out=${r.tokensOut} cost=$${(r.cost ?? 0).toFixed(6)}`);
         for (const e of result.errors) console.error(`error: ${e.testCase}: ${e.error}`);
         console.log(`Replayed v${result.version.version}: ${result.runs.length} run(s), ${result.errors.length} error(s)`);
       }
