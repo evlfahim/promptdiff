@@ -12,4 +12,6 @@ export {
   type Run
 } from './store.js';
 
+export { MockProvider, OpenAICompatibleProvider, createProvider, replayVersion, type LLMProvider, type CompletionRequest, type CompletionResult, type ReplayResult, type OpenAICompatibleOptions } from './replay.js';
+
 export { diffLines, diffTexts, type DiffLine, type DiffResult, type DiffOp } from './diff.js';

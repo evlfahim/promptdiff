@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { PromptStore, coreInfo, diffTexts } from 'promptdiff-core';
+import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion } from 'promptdiff-core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -41,6 +41,7 @@ Commands:
   load <name> [--version N]                           Load a prompt version
   diff <name> [--from N] [--to N]                     Diff two versions (default: latest two)
   testcase add <prompt> <name> [--input <i>|--file <f>]  Add a test case
+  replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U]  Replay a version against test cases
   testcase list <prompt>                              List test cases
 
 Options:
@@ -49,7 +50,7 @@ Options:
   --help        Show this help`);
 }
 
-function main(): void {
+async function main(): Promise<void> {
   if (cmd === '--version' || cmd === '-v') { console.log(coreInfo().version); return; }
   if (cmd === '--help' || cmd === '-h' || !cmd) { usage(); return; }
 
@@ -100,6 +101,26 @@ function main(): void {
         console.log(`Diff ${name} v${from.version} -> v${to.version} (+${r.added} -${r.removed})`);
         console.log(r.unified);
       }
+    } else if (cmd === 'replay') {
+      const name = args[1];
+      if (!name) throw new Error('replay requires a prompt name');
+      const provider = createProvider({
+        provider: flag('--provider') ?? process.env.PROMPT_DIFF_PROVIDER,
+        baseUrl: flag('--base-url'),
+        model: flag('--model'),
+        apiKey: flag('--api-key')
+      });
+      const result = await replayVersion(store, name, {
+        version: flag('--version') ? Number(flag('--version')) : undefined,
+        provider,
+        model: flag('--model')
+      });
+      if (json) printJson(result);
+      else {
+        for (const r of result.runs) console.log(`${r.testCaseId}  ${r.latencyMs}ms  in=${r.tokensIn} out=${r.tokensOut}`);
+        for (const e of result.errors) console.error(`error: ${e.testCase}: ${e.error}`);
+        console.log(`Replayed v${result.version.version}: ${result.runs.length} run(s), ${result.errors.length} error(s)`);
+      }
     } else if (cmd === 'testcase') {
       const sub = args[1];
       if (sub === 'add') {
@@ -128,7 +149,7 @@ function main(): void {
 }
 
 try {
-  main();
+  await main();
 } catch (err: any) {
   console.error(`Error: ${err.message}`);
   process.exit(1);

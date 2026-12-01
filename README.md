@@ -28,6 +28,7 @@ promptdiff list [--prompt <name>] [--json]                   # list prompts / ve
 promptdiff load <name> [--version N] [--json]                 # load a version (latest by default)
 promptdiff testcase add <prompt> <name> --input "..."         # add/update a test case
 promptdiff testcase list <prompt> [--json]                    # list test cases
+promptdiff replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U] [--json]
 ```
 
 Schema: `prompts`, `versions` (auto-incremented per prompt), `test_cases`, `runs`.
