@@ -188,7 +188,8 @@ async function main(): Promise<void> {
       });
       if (json) printJson(result);
       else {
-        for (const r of result.runs) console.log(`${r.testCaseId}  ${r.latencyMs}ms  in=${r.tokensIn} out=${r.tokensOut} cost=$${(r.cost ?? 0).toFixed(6)}`);
+        const tcName = new Map(store.listTestCases(name).map(t => [t.id, t.name]));
+        for (const r of result.runs) console.log(`${tcName.get(r.testCaseId ?? '') ?? r.testCaseId}  ${r.latencyMs}ms  in=${r.tokensIn} out=${r.tokensOut} cost=$${(r.cost ?? 0).toFixed(6)}`);
         for (const e of result.errors) console.error(`error: ${e.testCase}: ${e.error}`);
         console.log(`Replayed v${result.version.version}: ${result.runs.length} run(s), ${result.errors.length} error(s)`);
       }
