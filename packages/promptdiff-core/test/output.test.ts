@@ -58,3 +58,13 @@ describe('output comparison', () => {
     expect(r.threshold).toBe(0.99);
   });
 });
+
+describe('empty runs', () => {
+  it('reports hasRuns=false when no runs exist', async () => {
+    store.savePrompt('p', 'v1');
+    store.savePrompt('p', 'v2');
+    const r = await compareOutputs(store, 'p');
+    expect(r.hasRuns).toBe(false);
+    expect(r.comparisons).toHaveLength(0);
+  });
+});

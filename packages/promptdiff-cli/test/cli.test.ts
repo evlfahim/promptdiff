@@ -75,3 +75,29 @@ describe('CI check command', () => {
     expect(res.code).toBe(1);
   });
 });
+
+describe('check with no runs', () => {
+  function runCode(...args: string[]): { code: number; out: string } {
+    try {
+      const out = execFileSync('node', [cli, ...args, '--db', db], { encoding: 'utf8', stdio: ['ignore','pipe','pipe'] });
+      return { code: 0, out };
+    } catch (e: any) {
+      return { code: e.status ?? 1, out: (e.stdout ?? '') + (e.stderr ?? '') };
+    }
+  }
+  it('fails with exit 1 and hasRuns=false', () => {
+    run('save', 'noruns', '--text', 'v1');
+    run('save', 'noruns', '--text', 'v2');
+    const res = runCode('check', 'noruns', '--json');
+    expect(res.code).toBe(1);
+    const parsed = JSON.parse(res.out);
+    expect(parsed.hasRuns).toBe(false);
+    expect(parsed.passed).toBe(false);
+  });
+  it('compare-outputs --ci exits 1 with no runs', () => {
+    run('save', 'noruns2', '--text', 'v1');
+    run('save', 'noruns2', '--text', 'v2');
+    const res = runCode('compare-outputs', 'noruns2', '--ci');
+    expect(res.code).toBe(1);
+  });
+});

@@ -138,12 +138,13 @@ async function main(): Promise<void> {
       if (json) printJson(r);
       else {
         console.log(`Outputs ${name} v${r.fromVersion} -> v${r.toVersion} (avg similarity ${r.avgSimilarity.toFixed(3)}, ${r.method})`);
+        if (!r.hasRuns) console.error('Warning: no runs found for either version — nothing was compared');
         for (const c of r.comparisons) {
           console.log(`  ${c.testCaseName}: sim=${c.similarity.toFixed(3)} changed=${c.changed}`);
         }
         if (r.regressions.length) console.log(`  regressions (< ${r.threshold}): ${r.regressions.map(c => c.testCaseName).join(', ')}`);
       }
-      if (hasFlag('--ci') && r.regressions.length > 0) process.exitCode = 1;
+      if (hasFlag('--ci') && (r.regressions.length > 0 || !r.hasRuns)) process.exitCode = 1;
     } else if (cmd === 'check') {
       const name = args[1];
       if (!name) throw new UsageError('check requires a prompt name');
@@ -152,13 +153,16 @@ async function main(): Promise<void> {
         toVersion: flag('--to') ? Number(flag('--to')) : undefined,
         threshold: flag('--threshold') ? Number(flag('--threshold')) : undefined
       });
-      if (json) printJson({ prompt: r.prompt, fromVersion: r.fromVersion, toVersion: r.toVersion, avgSimilarity: r.avgSimilarity, threshold: r.threshold, regressions: r.regressions.map(c => c.testCaseName), passed: r.regressions.length === 0 });
+      const passed = r.regressions.length === 0 && r.hasRuns;
+      if (json) printJson({ prompt: r.prompt, fromVersion: r.fromVersion, toVersion: r.toVersion, avgSimilarity: r.avgSimilarity, threshold: r.threshold, regressions: r.regressions.map(c => c.testCaseName), hasRuns: r.hasRuns, passed });
       else {
         console.log(`Check ${name} v${r.fromVersion} -> v${r.toVersion}: avg similarity ${r.avgSimilarity.toFixed(3)}`);
-        if (r.regressions.length) console.log(`FAIL: regressions: ${r.regressions.map(c => c.testCaseName).join(', ')}`);
+        if (!r.hasRuns) console.error('Warning: no runs found for either version — failing check');
+        if (!r.hasRuns) console.log('FAIL: no runs to compare');
+        else if (r.regressions.length) console.log(`FAIL: regressions: ${r.regressions.map(c => c.testCaseName).join(', ')}`);
         else console.log('PASS');
       }
-      if (r.regressions.length > 0) process.exitCode = 1;
+      if (!passed) process.exitCode = 1;
     } else if (cmd === 'explain') {
       const name = args[1];
       if (!name) throw new UsageError('explain requires a prompt name');

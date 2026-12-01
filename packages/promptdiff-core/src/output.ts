@@ -23,6 +23,7 @@ export interface OutputComparisonResult {
   regressions: OutputComparison[];
   threshold: number;
   method: SimilarityMethod;
+  hasRuns: boolean;
 }
 
 function tokenize(text: string): string[] {
@@ -137,6 +138,7 @@ export async function compareOutputs(
 
   const avgSimilarity = comparisons.length ? comparisons.reduce((s, c) => s + c.similarity, 0) / comparisons.length : 1;
   const regressions = comparisons.filter(c => c.similarity < threshold);
+  const hasRuns = fromRuns.size > 0 || toRuns.size > 0;
 
   return {
     prompt: promptName,
@@ -146,6 +148,7 @@ export async function compareOutputs(
     avgSimilarity,
     regressions,
     threshold,
-    method
+    method,
+    hasRuns
   };
 }
