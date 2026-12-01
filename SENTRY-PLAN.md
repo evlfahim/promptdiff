@@ -36,7 +36,7 @@ Core logic (storage, diff, replay, cost calc) lives in a standalone npm package 
 - [x] 5. Implement token/cost accounting: per-model pricing table, compute deltas vs previous version
 - [x] 6. Implement output comparison: lexical diff + optional semantic similarity (embeddings or heuristic fallback)
 - [x] 7. Implement 'why' explanation: heuristic change summary (added/removed instructions, format changes) plus optional LLM-as-judge
-- [ ] 8. Build CLI commands: save, list, diff, replay, compare, explain with JSON and human-readable output
+- [x] 8. Build CLI commands: save, list, diff, replay, compare, explain with JSON and human-readable output
 - [ ] 9. Add CI mode: exit code 1 on regression, JSON output for automation
 - [ ] 10. Build local web UI (plain web/React or vanilla) showing version history, diff view, replay results, token/cost deltas
 - [ ] 11. Write VS Code extension: sidebar tree view of prompt versions, diff webview, replay command, token/cost badges
