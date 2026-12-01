@@ -30,7 +30,7 @@ Core logic (storage, diff, replay, cost calc) lives in a standalone npm package 
 
 ## Steps
 - [x] 1. Set up npm workspace with promptdiff-core, promptdiff-cli and promptdiff-vscode packages plus a test runner (vitest)
-- [ ] 2. Implement local storage layer: SQLite schema for prompts, versions, runs, test cases; add save/load/list commands
+- [x] 2. Implement local storage layer: SQLite schema for prompts, versions, runs, test cases; add save/load/list commands
 - [ ] 3. Implement prompt text diff: unified diff of two versions with line-level change markers
 - [ ] 4. Implement replay engine: run a prompt version against test cases via Ollama/OpenAI-compatible API, capture output, latency, tokens
 - [ ] 5. Implement token/cost accounting: per-model pricing table, compute deltas vs previous version

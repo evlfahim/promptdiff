@@ -18,3 +18,16 @@ npm test
 ```
 node packages/promptdiff-cli/dist/cli.js --help
 ```
+
+## Storage & CLI (step 2)
+Data lives in a local SQLite database (default `./.promptdiff.db`, override with `--db <path>` or `PROMPT_DIFF_DB`).
+
+```
+promptdiff save <name> --text "..." [--file f] [--tag t]...   # save a new version
+promptdiff list [--prompt <name>] [--json]                   # list prompts / versions
+promptdiff load <name> [--version N] [--json]                 # load a version (latest by default)
+promptdiff testcase add <prompt> <name> --input "..."         # add/update a test case
+promptdiff testcase list <prompt> [--json]                    # list test cases
+```
+
+Schema: `prompts`, `versions` (auto-incremented per prompt), `test_cases`, `runs`.
