@@ -1,21 +1,38 @@
 # PromptDiff
 
-Local-first prompt version diff/replay for AI agents. Store prompt versions and runs in a local SQLite database, replay versions against test cases, and see token, cost and output deltas — plus an explanation of what changed and why. CLI, local web UI, and a VS Code extension.
+Local-first prompt version diff/replay for AI agents — store prompt versions and runs in a local SQLite database, replay versions against test cases, and see token, cost and output deltas with an explanation of what changed and why.
 
-No account, no cloud, no API keys required (mock provider works out of the box).
+![Desktop web UI](docs/screenshots/desktop.png)
+![Mobile web UI](docs/screenshots/mobile.png)
 
-## Layout
+No account, no cloud, no API keys required — the mock provider works out of the box.
 
-- `packages/promptdiff-core` — storage, diff, replay, cost calc, output comparison, explain (standalone npm package)
-- `packages/promptdiff-cli` — `promptdiff` CLI + local web UI
-- `packages/promptdiff-vscode` — VS Code extension (thin UI over `promptdiff-core`)
+## Why PromptDiff?
 
-## Requirements
+| Tool | Local-first | Cost tracking | VS Code | Prompt-version focused |
+| --- | --- | --- | --- | --- |
+| **PromptDiff** | ✅ SQLite, no account | ✅ per-model pricing, deltas | ✅ extension | ✅ |
+| Martinsoy/PromptDiff | ❌ | ❌ | ❌ | ✅ |
+| diffuse-systems/diffuse | ❌ | ❌ | ❌ | ❌ (inference-focused) |
+| ShamanicArts/llm-git-commit | ❌ | ❌ | ❌ | ❌ (commit messages) |
+| yuch85/word-ai-redliner | ❌ | ❌ | ❌ | ❌ (document redlining) |
 
-- Node.js >= 20
-- npm >= 10
+## Features
 
-## Install & build
+- **Local-first**: all data in a local SQLite store — no account, no cloud
+- **Prompt versioning**: save, tag and diff prompt versions (system prompts, templates, agent instructions)
+- **Replay**: re-run a prompt version against saved test cases, capturing output, latency and tokens
+- **Token & cost deltas**: per-model pricing table, estimated cost vs previous version
+- **Output diff**: lexical diff + similarity score, regression flags
+- **"Why" explanation**: heuristic summary of what changed and why it matters (added/removed instructions, format changes)
+- **CI-friendly**: exit codes and JSON output for automation
+- **VS Code plugin**: sidebar tree of prompt versions, diff webview, replay command, token/cost badges
+- **Local models**: works with Ollama and OpenAI-compatible APIs
+- **Git-style unified diff** of prompt text
+
+## Install & run
+
+Requires Node.js >= 20 and npm >= 10.
 
 ```
 npm install
@@ -29,23 +46,23 @@ The CLI is available via the workspace bin (`promptdiff`) or directly:
 node packages/promptdiff-cli/dist/cli.js --help
 ```
 
-## CLI
+### CLI
 
 Data lives in a local SQLite database (default `./.promptdiff.db`, override with `--db <path>` or `PROMPT_DIFF_DB`).
 
 ```
-promptdiff save <name> --text "..." [--file f] [--tag t]...   # save a new version
-promptdiff list [--prompt <name>] [--json]                   # list prompts / versions
-promptdiff load <name> [--version N] [--json]                 # load a version (latest by default)
-promptdiff diff <name> [--from N] [--to N] [--json]           # unified diff of two versions
-promptdiff testcase add <prompt> <name> --input "..."         # add/update a test case
-promptdiff testcase list <prompt> [--json]                    # list test cases
+promptdiff save <name> --text "..." [--file f] [--tag t]...
+promptdiff list [--prompt <name>] [--json]
+promptdiff load <name> [--version N] [--json]
+promptdiff diff <name> [--from N] [--to N] [--json]
+promptdiff testcase add <prompt> <name> --input "..."
+promptdiff testcase list <prompt> [--json]
 promptdiff replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U] [--json]
-promptdiff compare <name> [--from N] [--to N] [--json]        # token/cost/latency deltas vs previous version
+promptdiff compare <name> [--from N] [--to N] [--json]
 promptdiff compare-outputs <name> [--from N] [--to N] [--threshold T] [--ci] [--json]
 promptdiff explain <name> [--from N] [--to N] [--provider mock|ollama|openai] [--json]
-promptdiff check <name> [--from N] [--to N] [--threshold T] [--json]   # CI check
-promptdiff serve [--port N]                                   # local web UI
+promptdiff check <name> [--from N] [--to N] [--threshold T] [--json]
+promptdiff serve [--port N]
 ```
 
 Providers: `mock` (default, deterministic, no network), `ollama` (local models), `openai` (OpenAI-compatible API, needs `OPENAI_API_KEY`).
@@ -58,67 +75,41 @@ Providers: `mock` (default, deterministic, no network), `ollama` (local models),
 promptdiff check my-prompt --json || echo "regression detected"
 ```
 
-## Web UI
+### Web UI
 
 ```
 promptdiff serve [--port N]   # default port 4173, or PORT env
 ```
 
-Then open http://localhost:4173. The UI shows:
+Then open http://localhost:4173. The UI shows prompt list, version history, unified diff, token/cost/latency deltas, output similarity + regression badges, heuristic "why" explanation, test cases and latest runs, with "Replay latest" and "New version" buttons. A JSON API is available under `/api` (see `packages/promptdiff-cli/src/web.ts`).
 
-- Prompt list (sidebar) with version counts
-- Version history table
-- Unified diff of the latest two versions
-- Token/cost/latency deltas (compare)
-- Output similarity + regression badges (compare-outputs)
-- Heuristic "why" explanation
-- Test cases and latest runs (latency, tokens, cost)
-- Buttons: "Replay latest" and "New version"
-
-JSON API (all under `/api`):
-
-- `GET /api/prompts` — list prompts
-- `GET /api/prompts/<name>` — prompt + versions + test cases + runs
-- `GET /api/prompts/<name>/diff?from=N&to=N`
-- `GET /api/prompts/<name>/compare?from=N&to=N`
-- `GET /api/prompts/<name>/outputs?from=N&to=N`
-- `GET /api/prompts/<name>/explain?from=N&to=N`
-- `POST /api/prompts/<name>/replay` — body `{ version?, provider?, model? }`
-- `POST /api/prompts/<name>/save` — body `{ text, tags? }`
-- `POST /api/prompts/<name>/testcases` — body `{ name, input }`
-
-## VS Code extension
+### VS Code extension
 
 The `promptdiff-vscode` package is a thin UI over `promptdiff-core`.
 
-**Install (local):**
-
 ```
 npm run build -w promptdiff-vscode
-```
-
-Then either press **F5** in VS Code with the `packages/promptdiff-vscode` folder open (Extension Development Host), or package and install:
-
-```
-cd packages/promptdiff-vscode
-npx @vscode/vsce package
+cd packages/promptdiff-vscode && npx @vscode/vsce package
 code --install-extension promptdiff-vscode-0.1.0.vsix
 ```
 
-**Use:**
+Or press **F5** with the `packages/promptdiff-vscode` folder open. Uses the PromptDiff activity bar icon (sidebar tree of prompts), commands `PromptDiff: Show Versions`, `PromptDiff: Refresh`, `PromptDiff: Show Diff` (webview with diff, badges, explanation) and `PromptDiff: Replay Latest Version`. Config: `promptdiff.dbPath`.
 
-- The PromptDiff activity bar icon shows a sidebar tree of prompts with their latest version.
-- Commands (Command Palette): `PromptDiff: Show Versions`, `PromptDiff: Refresh`, `PromptDiff: Show Diff` (webview with unified diff, token/cost/similarity badges and heuristic "why" explanation), `PromptDiff: Replay Latest Version` (replays via MockProvider and refreshes the tree).
-- Config: `promptdiff.dbPath` (defaults to `./.promptdiff.db` in the workspace).
-
-## Storage schema
-
-SQLite tables: `prompts`, `versions` (auto-incremented per prompt), `test_cases`, `runs`.
-
-## Development
+## Tests
 
 ```
 npm test          # vitest
 npm run typecheck
-npm run build
 ```
+
+## Architecture
+
+- `packages/promptdiff-core` — storage, diff, replay, cost calc, output comparison, explain (standalone npm package, dual ESM/CJS build)
+- `packages/promptdiff-cli` — `promptdiff` CLI + local web UI
+- `packages/promptdiff-vscode` — VS Code extension (thin UI over `promptdiff-core`)
+
+Storage schema: SQLite tables `prompts`, `versions` (auto-incremented per prompt), `test_cases`, `runs`.
+
+## Becoming a plugin
+
+Core logic (storage, diff, replay, cost calc) lives in the standalone `promptdiff-core` npm package. The CLI and the VS Code extension both consume it — the extension is a thin UI shell that imports the same core, so any new UI (web, editor, CI) can be built on the same core without duplicating logic.
