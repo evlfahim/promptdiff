@@ -34,7 +34,7 @@ Core logic (storage, diff, replay, cost calc) lives in a standalone npm package 
 - [x] 3. Implement prompt text diff: unified diff of two versions with line-level change markers
 - [x] 4. Implement replay engine: run a prompt version against test cases via Ollama/OpenAI-compatible API, capture output, latency, tokens
 - [x] 5. Implement token/cost accounting: per-model pricing table, compute deltas vs previous version
-- [ ] 6. Implement output comparison: lexical diff + optional semantic similarity (embeddings or heuristic fallback)
+- [x] 6. Implement output comparison: lexical diff + optional semantic similarity (embeddings or heuristic fallback)
 - [ ] 7. Implement 'why' explanation: heuristic change summary (added/removed instructions, format changes) plus optional LLM-as-judge
 - [ ] 8. Build CLI commands: save, list, diff, replay, compare, explain with JSON and human-readable output
 - [ ] 9. Add CI mode: exit code 1 on regression, JSON output for automation

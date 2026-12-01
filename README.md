@@ -30,6 +30,7 @@ promptdiff testcase add <prompt> <name> --input "..."         # add/update a tes
 promptdiff testcase list <prompt> [--json]                    # list test cases
 promptdiff replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U] [--json]
 promptdiff compare <name> [--from N] [--to N] [--json]   # token/cost deltas vs previous version
+promptdiff compare-outputs <name> [--from N] [--to N] [--threshold T] [--json]   # output similarity + regressions
 ```
 
 Schema: `prompts`, `versions` (auto-incremented per prompt), `test_cases`, `runs`.

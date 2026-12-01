@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions } from 'promptdiff-core';
+import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions, compareOutputs } from 'promptdiff-core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -41,6 +41,7 @@ Commands:
   load <name> [--version N]                           Load a prompt version
   diff <name> [--from N] [--to N]                     Diff two versions (default: latest two)
   compare <name> [--from N] [--to N]                   Token/cost deltas vs previous version
+  compare-outputs <name> [--from N] [--to N] [--threshold T]  Output similarity + regressions
   testcase add <prompt> <name> [--input <i>|--file <f>]  Add a test case
   replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U]  Replay a version against test cases
   testcase list <prompt>                              List test cases
@@ -114,6 +115,22 @@ async function main(): Promise<void> {
         console.log(`  cost:   $${d.from.cost.toFixed(6)} -> $${d.to.cost.toFixed(6)} (${d.deltaCost >= 0 ? '+' : ''}$${d.deltaCost.toFixed(6)}${d.costPct !== null ? `, ${d.costPct.toFixed(1)}%` : ''})`);
         console.log(`  latency: ${d.from.latencyMs}ms -> ${d.to.latencyMs}ms (${d.deltaLatencyMs >= 0 ? '+' : ''}${d.deltaLatencyMs}ms)`);
         console.log(`  runs: ${d.from.runs} -> ${d.to.runs}`);
+      }
+    } else if (cmd === 'compare-outputs') {
+      const name = args[1];
+      if (!name) throw new Error('compare-outputs requires a prompt name');
+      const r = await compareOutputs(store, name, {
+        fromVersion: flag('--from') ? Number(flag('--from')) : undefined,
+        toVersion: flag('--to') ? Number(flag('--to')) : undefined,
+        threshold: flag('--threshold') ? Number(flag('--threshold')) : undefined
+      });
+      if (json) printJson(r);
+      else {
+        console.log(`Outputs ${name} v${r.fromVersion} -> v${r.toVersion} (avg similarity ${r.avgSimilarity.toFixed(3)}, ${r.method})`);
+        for (const c of r.comparisons) {
+          console.log(`  ${c.testCaseName}: sim=${c.similarity.toFixed(3)} changed=${c.changed}`);
+        }
+        if (r.regressions.length) console.log(`  regressions (< ${r.threshold}): ${r.regressions.map(c => c.testCaseName).join(', ')}`);
       }
     } else if (cmd === 'replay') {
       const name = args[1];
