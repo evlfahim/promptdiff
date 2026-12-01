@@ -1,15 +1,22 @@
 #!/usr/bin/env node
+class UsageError extends Error {}
+
 import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions, compareOutputs, explainVersions } from 'promptdiff-core';
 import { readFileSync } from 'node:fs';
 import { serveWeb } from './web.js';
 import { resolve } from 'node:path';
 
-const args = process.argv.slice(2);
+const rawArgs = process.argv.slice(2);
+const args: string[] = [];
+for (let i = 0; i < rawArgs.length; i++) {
+  if (rawArgs[i] === '--db') { i++; continue; }
+  args.push(rawArgs[i]);
+}
 const cmd = args[0];
 
 function dbPath(): string {
-  const i = args.indexOf('--db');
-  if (i !== -1 && args[i + 1]) return args[i + 1];
+  const i = rawArgs.indexOf('--db');
+  if (i !== -1 && rawArgs[i + 1]) return rawArgs[i + 1];
   return process.env.PROMPT_DIFF_DB || resolve(process.cwd(), '.promptdiff.db');
 }
 
@@ -65,11 +72,11 @@ async function main(): Promise<void> {
   try {
     if (cmd === 'save') {
       const name = args[1];
-      if (!name) throw new Error('save requires a prompt name');
+      if (!name) throw new UsageError('save requires a prompt name');
       const tags: string[] = [];
       for (let i = 0; i < args.length; i++) if (args[i] === '--tag' && args[i + 1]) tags.push(args[i + 1]);
       const text = readText({ file: flag('--file'), text: flag('--text') });
-      if (!text) throw new Error('save requires --text, --file, or stdin');
+      if (!text) throw new UsageError('save requires --text, --file, or stdin');
       const v = store.savePrompt(name, text, tags);
       if (json) printJson(v);
       else console.log(`Saved ${name} v${v.version} (${v.id})`);
@@ -86,14 +93,14 @@ async function main(): Promise<void> {
       }
     } else if (cmd === 'load') {
       const name = args[1];
-      if (!name) throw new Error('load requires a prompt name');
+      if (!name) throw new UsageError('load requires a prompt name');
       const v = store.getVersion(name, flag('--version') ? Number(flag('--version')) : undefined);
       if (!v) throw new Error(`Prompt not found: ${name}`);
       if (json) printJson(v);
       else console.log(v.text);
     } else if (cmd === 'diff') {
       const name = args[1];
-      if (!name) throw new Error('diff requires a prompt name');
+      if (!name) throw new UsageError('diff requires a prompt name');
       const versions = store.listVersions(name);
       if (versions.length < 2) throw new Error('Need at least 2 versions to diff');
       const fromN = flag('--from') ? Number(flag('--from')) : versions[versions.length - 2].version;
@@ -109,7 +116,7 @@ async function main(): Promise<void> {
       }
     } else if (cmd === 'compare') {
       const name = args[1];
-      if (!name) throw new Error('compare requires a prompt name');
+      if (!name) throw new UsageError('compare requires a prompt name');
       const r = compareVersions(store, name, flag('--from') ? Number(flag('--from')) : undefined, flag('--to') ? Number(flag('--to')) : undefined);
       if (json) printJson(r);
       else {
@@ -122,7 +129,7 @@ async function main(): Promise<void> {
       }
     } else if (cmd === 'compare-outputs') {
       const name = args[1];
-      if (!name) throw new Error('compare-outputs requires a prompt name');
+      if (!name) throw new UsageError('compare-outputs requires a prompt name');
       const r = await compareOutputs(store, name, {
         fromVersion: flag('--from') ? Number(flag('--from')) : undefined,
         toVersion: flag('--to') ? Number(flag('--to')) : undefined,
@@ -139,7 +146,7 @@ async function main(): Promise<void> {
       if (hasFlag('--ci') && r.regressions.length > 0) process.exitCode = 1;
     } else if (cmd === 'check') {
       const name = args[1];
-      if (!name) throw new Error('check requires a prompt name');
+      if (!name) throw new UsageError('check requires a prompt name');
       const r = await compareOutputs(store, name, {
         fromVersion: flag('--from') ? Number(flag('--from')) : undefined,
         toVersion: flag('--to') ? Number(flag('--to')) : undefined,
@@ -154,7 +161,7 @@ async function main(): Promise<void> {
       if (r.regressions.length > 0) process.exitCode = 1;
     } else if (cmd === 'explain') {
       const name = args[1];
-      if (!name) throw new Error('explain requires a prompt name');
+      if (!name) throw new UsageError('explain requires a prompt name');
       const provider = hasFlag('--provider') || process.env.PROMPT_DIFF_PROVIDER
         ? createProvider({ provider: flag('--provider') ?? process.env.PROMPT_DIFF_PROVIDER, baseUrl: flag('--base-url'), model: flag('--model'), apiKey: flag('--api-key') })
         : undefined;
@@ -167,7 +174,7 @@ async function main(): Promise<void> {
       }
     } else if (cmd === 'replay') {
       const name = args[1];
-      if (!name) throw new Error('replay requires a prompt name');
+      if (!name) throw new UsageError('replay requires a prompt name');
       const provider = createProvider({
         provider: flag('--provider') ?? process.env.PROMPT_DIFF_PROVIDER,
         baseUrl: flag('--base-url'),
@@ -194,19 +201,19 @@ async function main(): Promise<void> {
       const sub = args[1];
       if (sub === 'add') {
         const promptName = args[2]; const name = args[3];
-        if (!promptName || !name) throw new Error('testcase add requires <prompt> <name>');
+        if (!promptName || !name) throw new UsageError('testcase add requires <prompt> <name>');
         const input = readText({ file: flag('--file'), text: flag('--input') });
-        if (!input) throw new Error('testcase add requires --input, --file, or stdin');
+        if (!input) throw new UsageError('testcase add requires --input, --file, or stdin');
         const tc = store.addTestCase(promptName, name, input);
         if (json) printJson(tc);
         else console.log(`Saved test case ${name} for ${promptName}`);
       } else if (sub === 'list') {
         const promptName = args[2];
-        if (!promptName) throw new Error('testcase list requires <prompt>');
+        if (!promptName) throw new UsageError('testcase list requires <prompt>');
         const tcs = store.listTestCases(promptName);
         if (json) printJson(tcs);
         else for (const t of tcs) console.log(`${t.name}  ${t.id}`);
-      } else throw new Error(`Unknown testcase subcommand: ${sub}`);
+      } else throw new UsageError(`Unknown testcase subcommand: ${sub}`);
     } else {
       console.error(`Unknown command: ${cmd}`);
       usage();
@@ -221,5 +228,5 @@ try {
   await main();
 } catch (err: any) {
   console.error(`Error: ${err.message}`);
-  process.exit(1);
+  process.exit(err instanceof UsageError ? 2 : 1);
 }
