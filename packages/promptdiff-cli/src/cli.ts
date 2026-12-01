@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions, compareOutputs } from 'promptdiff-core';
+import { PromptStore, coreInfo, diffTexts, createProvider, replayVersion, compareVersions, compareOutputs, explainVersions } from 'promptdiff-core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -42,6 +42,7 @@ Commands:
   diff <name> [--from N] [--to N]                     Diff two versions (default: latest two)
   compare <name> [--from N] [--to N]                   Token/cost deltas vs previous version
   compare-outputs <name> [--from N] [--to N] [--threshold T]  Output similarity + regressions
+  explain <name> [--from N] [--to N] [--provider ...]        Why: what changed and why it matters
   testcase add <prompt> <name> [--input <i>|--file <f>]  Add a test case
   replay <name> [--version N] [--provider mock|ollama|openai] [--model M] [--base-url U]  Replay a version against test cases
   testcase list <prompt>                              List test cases
@@ -131,6 +132,19 @@ async function main(): Promise<void> {
           console.log(`  ${c.testCaseName}: sim=${c.similarity.toFixed(3)} changed=${c.changed}`);
         }
         if (r.regressions.length) console.log(`  regressions (< ${r.threshold}): ${r.regressions.map(c => c.testCaseName).join(', ')}`);
+      }
+    } else if (cmd === 'explain') {
+      const name = args[1];
+      if (!name) throw new Error('explain requires a prompt name');
+      const provider = hasFlag('--provider') || process.env.PROMPT_DIFF_PROVIDER
+        ? createProvider({ provider: flag('--provider') ?? process.env.PROMPT_DIFF_PROVIDER, baseUrl: flag('--base-url'), model: flag('--model'), apiKey: flag('--api-key') })
+        : undefined;
+      const r = await explainVersions(store, name, flag('--from') ? Number(flag('--from')) : undefined, flag('--to') ? Number(flag('--to')) : undefined, { provider, model: flag('--model') });
+      if (json) printJson(r);
+      else {
+        console.log(`Why ${name} v${r.fromVersion} -> v${r.toVersion} (${r.method})`);
+        console.log(r.heuristic);
+        if (r.llm) console.log(`\nLLM-as-judge:\n${r.llm}`);
       }
     } else if (cmd === 'replay') {
       const name = args[1];

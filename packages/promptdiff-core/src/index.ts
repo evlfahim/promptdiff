@@ -20,4 +20,6 @@ export { compareVersions, type CompareResult } from './compare.js';
 
 export { compareOutputs, heuristicSimilarity, cosineSimilarity, type OutputComparison, type OutputComparisonResult, type SimilarityMethod, type CompareOutputsOptions } from './output.js';
 
+export { explainVersions, summarizeChanges, type Explanation, type ChangeSummary, type ExplainOptions } from './explain.js';
+
 export { PRICING, pricingFor, costFor, summarizeRuns, computeDelta, type ModelPricing, type RunCostSummary, type CostDelta } from './cost.js';
